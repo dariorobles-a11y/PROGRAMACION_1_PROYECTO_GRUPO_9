@@ -5,15 +5,9 @@
 #include <fstream>
 #include <cstring>
 #include "estructuras.h"
-#include "Mike.h"   // escribirLog(), fechaHoy(), diasDelMes(), pausar()
+#include "Mike.h"
 
 using namespace std;
-
-// ============================================================================
-// DATOS DE DEMOSTRACION (personajes de One Piece)
-// No modifica ninguna funcion existente. Solo se ejecuta si internos.dat y
-// celdas.dat no existen o estan vacios, asi nunca duplica ni pisa datos reales.
-// ============================================================================
 
 bool archivoVacioOInexistente(const char *nombre)
 {
@@ -28,9 +22,6 @@ bool archivoVacioOInexistente(const char *nombre)
     return bytes == 0;
 }
 
-// Devuelve la fecha de hoy menos "meses" meses.
-// Las fechas de ingreso de la demo se calculan asi (en vez de escribirlas fijas)
-// para que el tiempo restante sea logico sin importar el dia en que se ejecute.
 Fecha fechaHaceMeses(int meses)
 {
     Fecha hoy = fechaHoy();
@@ -48,15 +39,12 @@ Fecha fechaHaceMeses(int meses)
 
 void cargarDatosDemo()
 {
-    // Nivel y condena por delito (misma tabla que seleccionarDelito, indice 1..35)
     const int nivelDelito[36] = {0,
         1,2,2,3,3,2,2,1,1,3, 3,3,1,2,3,2,3,3,1,2,
         1,1,2,3,1,3,2,3,2,3, 3,2,2,3,3};
-    const int condenaDelito[36] = {0,
-        12,36,48,96,120,36,60,24,24,108, 144,240,12,48,96,48,180,300,12,30,
+    const int condenaDelito[36] = {0,12,36,48,96,120,36,60,
+        24,24,108, 144,240,12,48,96,48,180,300,12,30,
         18,12,36,120,18,84,48,180,36,180, 96,48,48,72,72};
-
-    // ---------------- CELDAS ----------------
     const int NC = 6;
     Celda celdas[NC];
     const char *codigos[NC]  = {"A-01", "A-02", "B-01", "B-02", "C-01", "C-02"};
@@ -70,13 +58,11 @@ void cargarDatosDemo()
         celdas[i].ocupacionActual = 0;
     }
 
-    // ---------------- INTERNOS ----------------
-    // mesesAtras = hace cuantos meses ingreso (la fecha se calcula desde hoy)
     const int NI = 15;
     struct Datos { int id; const char *nombre; int delito; int mesesAtras; int celda; bool activo; };
     Datos datos[NI] = {
         { 1, "Buggy el Payaso",        1,   3,  0, true  },
-        { 2, "Galdino (Mr. 3)",       22,  13,  0, true  },   // condena ya cumplida
+        { 2, "Galdino (Mr. 3)",       22,  13,  0, true  },
         { 3, "Bon Clay (Mr. 2)",       8,  10,  1, true  },
         { 4, "Daz Bonez (Mr. 1)",     19,   1, -1, true  },
         { 5, "Emporio Ivankov",        2,  20,  2, true  },
@@ -120,7 +106,6 @@ void cargarDatosDemo()
     }
     salidaCeldas.close();
 
-    // ---------------- MOVIMIENTOS ----------------
     const int NM = 4;
     struct DatosMov { int idInterno; const char *tipo; const char *detalle; const char *parentesco; int mesesAtras; };
     DatosMov movs[NM] = {

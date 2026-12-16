@@ -1,4 +1,3 @@
-
 #include <iostream>
 #include "estructuras.h"
 #include "Mike.h"

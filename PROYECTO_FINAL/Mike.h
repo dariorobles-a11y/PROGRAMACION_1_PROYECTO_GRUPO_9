@@ -222,7 +222,7 @@ void mostrarBienvenida()
 )ASCII" << "\n";
     cout << "============================================================\n";
     cout << "                    B I E N V E N I D O S\n";
-    cout << "         Sistema Basico de Administracion Penitenciaria\n";
+    cout << "           Sistema de Administracion Penitenciaria\n";
     cout << "============================================================\n";
     cout << "\nIngrese su usuario y contrasena para entrar al sistema.\n";
 }
@@ -444,10 +444,8 @@ void seleccionarDelito(Interno &interno)
             limpiarEntrada();
             cout << "Ingrese un numero valido.\n";
             opcion = 0;
-            continue;
         }
- 
-        if (opcion < 1 || opcion > 35)
+        else if (opcion < 1 || opcion > 35)
         {
             cout << "Opcion fuera de rango. Elija entre 1 y 35.\n";
         }
@@ -506,7 +504,7 @@ void generarComprobanteMovimiento(const Movimiento &mov)
     if(archivo.is_open())
     {
         archivo << "==========================================" << endl;
-        archivo << "      COMPROBANTE DE MOVIMIENTO - SIGAP     " << endl;
+        archivo << "      COMPROBANTE DE MOVIMIENTO - SAPID     " << endl;
         archivo << "==========================================" << endl;
         archivo << "ID Movimiento : " << mov.idMovimiento << endl;
         archivo << "ID Interno    : " << mov.idInterno << endl;
@@ -626,6 +624,8 @@ void registrarVisitaOTraslado()
 {
     Movimiento mov;
     int tipo;
+    bool fechaValida = false;
+    bool cancelado = false;
 
     cout << "\n--- REGISTRAR VISITA O TRASLADO ---\n";
     cout << "ID del interno: ";
@@ -680,7 +680,7 @@ void registrarVisitaOTraslado()
         } while (mov.parentesco[0] == '\0');
     }
 
-    while (true)
+    while (!fechaValida && !cancelado)
     {
         cout << "Fecha (dia mes anio): ";
         if (!(cin >> mov.fecha.dia >> mov.fecha.mes >> mov.fecha.anio))
@@ -688,30 +688,38 @@ void registrarVisitaOTraslado()
             if (cin.eof())
             {
                 cout << "Entrada finalizada. Operacion cancelada.\n";
-                return;
+                cancelado = true;
             }
-            limpiarEntrada();
-            cout << "Entrada invalida.\n";
-            continue;
+            else
+            {
+                limpiarEntrada();
+                cout << "Entrada invalida.\n";
+            }
         }
-        if (validarFecha(mov.fecha))
+        else if (validarFecha(mov.fecha))
         {
-            break;
+            fechaValida = true;
         }
-        cout << "Fecha no valida.\n";
+        else
+        {
+            cout << "Fecha no valida.\n";
+        }
     }
 
-    mov.idMovimiento = siguienteIdMovimiento();
-    if (registrarMovimientoEnArchivo(mov))
+    if (!cancelado)
     {
-        generarComprobanteMovimiento(mov);
-        string detalleLog = string(mov.detalle);
-        if (mov.parentesco[0] != '\0')
+        mov.idMovimiento = siguienteIdMovimiento();
+        if (registrarMovimientoEnArchivo(mov))
         {
-            detalleLog = detalleLog + " | Parentesco: " + string(mov.parentesco);
+            generarComprobanteMovimiento(mov);
+            string detalleLog = string(mov.detalle);
+            if (mov.parentesco[0] != '\0')
+            {
+                detalleLog = detalleLog + " | Parentesco: " + string(mov.parentesco);
+            }
+            escribirLog("MOVIMIENTO", string(mov.tipo) + " del interno ID "
+                        + to_string(mov.idInterno) + ": " + detalleLog);
         }
-        escribirLog("MOVIMIENTO", string(mov.tipo) + " del interno ID "
-                    + to_string(mov.idInterno) + ": " + detalleLog);
     }
 }
  

@@ -15,21 +15,21 @@ bool existeIdInterno(int idBuscado)
     Interno reg;
     ifstream archivo;
     archivo.open("internos.dat", ios::in | ios::binary);
+    bool encontrado = false;
 
     if (archivo.is_open())
     {
-        while (archivo.read((char*) &reg, sizeof(Interno)))
+        while (!encontrado && archivo.read((char*) &reg, sizeof(Interno)))
         {
             if (reg.idInterno == idBuscado)
             {
-                archivo.close();
-                return true;
+                encontrado = true;
             }
         }
         archivo.close();
     }
 
-    return false;
+    return encontrado;
 }
 
 bool existeInternoActivo(int idBuscado)
@@ -37,21 +37,21 @@ bool existeInternoActivo(int idBuscado)
     Interno reg;
     ifstream archivo;
     archivo.open("internos.dat", ios::in | ios::binary);
+    bool encontrado = false;
 
     if (archivo.is_open())
     {
-        while (archivo.read((char*) &reg, sizeof(Interno)))
+        while (!encontrado && archivo.read((char*) &reg, sizeof(Interno)))
         {
             if (reg.idInterno == idBuscado && reg.activo == true)
             {
-                archivo.close();
-                return true;
+                encontrado = true;
             }
         }
         archivo.close();
     }
 
-    return false;
+    return encontrado;
 }
 
 void registrarInterno()
@@ -59,9 +59,13 @@ void registrarInterno()
     Interno nuevo;
     nuevo.codigoCelda[0] = '\0';
     nuevo.activo = true;
+    bool idValido = false;
+    bool fechaValida = false;
+    bool cancelado = false;
 
     cout << "\n--- REGISTRAR INTERNO ---\n";
-    do
+
+    while (!idValido && !cancelado)
     {
         cout << "Ingrese ID del interno: ";
         if (!(cin >> nuevo.idInterno) || nuevo.idInterno <= 0)
@@ -69,67 +73,76 @@ void registrarInterno()
             if (cin.eof())
             {
                 cout << "Entrada finalizada. Registro cancelado.\n";
-                return;
+                cancelado = true;
             }
-            limpiarEntrada();
-            cout << "Ingrese un numero entero mayor a 0.\n";
-            nuevo.idInterno = -1;
-            continue;
+            else
+            {
+                limpiarEntrada();
+                cout << "Ingrese un numero entero mayor a 0.\n";
+            }
         }
-
-        if (existeIdInterno(nuevo.idInterno))
+        else if (existeIdInterno(nuevo.idInterno))
         {
             cout << "Ese ID ya esta registrado. Pruebe con otro.\n";
-            nuevo.idInterno = -1;
-        }
-    } while (nuevo.idInterno <= 0);
-
-    limpiarEntrada();
-    cout << "Ingrese nombre completo: ";
-    cin.getline(nuevo.nombre, 60);
-
-    seleccionarDelito(nuevo);
-
-    do
-    {
-        cout << "Ingrese fecha de ingreso (dia mes anio): ";
-        if (!(cin >> nuevo.fechaIngreso.dia >> nuevo.fechaIngreso.mes >> nuevo.fechaIngreso.anio))
-        {
-            if (cin.eof())
-            {
-                cout << "Entrada finalizada. Registro cancelado.\n";
-                return;
-            }
-            limpiarEntrada();
-            cout << "Entrada invalida en la fecha.\n";
-            nuevo.fechaIngreso.dia = 0;
-            continue;
-        }
-
-        if (!validarFecha(nuevo.fechaIngreso))
-        {
-            cout << "Fecha no valida. Intente de nuevo.\n";
         }
         else
         {
-            break;
+            idValido = true;
         }
-    } while (true);
-
-    ofstream salida;
-    salida.open("internos.dat", ios::app | ios::binary);
-
-    if (salida.is_open())
-    {
-        salida.write((char*) &nuevo, sizeof(Interno));
-        salida.close();
-
-        escribirLog("ALTA_INTERNO", "Se registro el interno ID " + to_string(nuevo.idInterno) + " (" + string(nuevo.nombre) + ")");
-        cout << "Interno guardado correctamente en internos.dat.\n";
     }
-    else
+
+    if (!cancelado)
     {
-        cout << "No se pudo abrir internos.dat para guardar.\n";
+        limpiarEntrada();
+        cout << "Ingrese nombre completo: ";
+        cin.getline(nuevo.nombre, 60);
+
+        seleccionarDelito(nuevo);
+
+        while (!fechaValida && !cancelado)
+        {
+            cout << "Ingrese fecha de ingreso (dia mes anio): ";
+            if (!(cin >> nuevo.fechaIngreso.dia >> nuevo.fechaIngreso.mes >> nuevo.fechaIngreso.anio))
+            {
+                if (cin.eof())
+                {
+                    cout << "Entrada finalizada. Registro cancelado.\n";
+                    cancelado = true;
+                }
+                else
+                {
+                    limpiarEntrada();
+                    cout << "Entrada invalida en la fecha.\n";
+                }
+            }
+            else if (!validarFecha(nuevo.fechaIngreso))
+            {
+                cout << "Fecha no valida. Intente de nuevo.\n";
+            }
+            else
+            {
+                fechaValida = true;
+            }
+        }
+    }
+
+    if (!cancelado)
+    {
+        ofstream salida;
+        salida.open("internos.dat", ios::app | ios::binary);
+
+        if (salida.is_open())
+        {
+            salida.write((char*) &nuevo, sizeof(Interno));
+            salida.close();
+
+            escribirLog("ALTA_INTERNO", "Se registro el interno ID " + to_string(nuevo.idInterno) + " (" + string(nuevo.nombre) + ")");
+            cout << "Interno guardado correctamente en internos.dat.\n";
+        }
+        else
+        {
+            cout << "No se pudo abrir internos.dat para guardar.\n";
+        }
     }
 }
 
@@ -153,7 +166,7 @@ void buscarInternoPorID()
 
     if (entrada.is_open())
     {
-        while (entrada.read((char*) &reg, sizeof(Interno)))
+        while (!encontrado && entrada.read((char*) &reg, sizeof(Interno)))
         {
             if (reg.idInterno == idBuscado)
             {
@@ -178,7 +191,6 @@ void buscarInternoPorID()
                      << reg.fechaIngreso.mes << "/" << reg.fechaIngreso.anio << endl;
                 cout << "Codigo celda    : " << (reg.codigoCelda[0] != '\0' ? reg.codigoCelda : "Sin asignar") << endl;
                 cout << "Estado          : " << (reg.activo ? "Activo" : "Inactivo") << endl;
-                break;
             }
         }
         entrada.close();
@@ -214,7 +226,7 @@ void modificarInterno()
 
     if (archivo.is_open())
     {
-        while (archivo.read((char*) &reg, sizeof(Interno)))
+        while (!encontrado && archivo.read((char*) &reg, sizeof(Interno)))
         {
             if (reg.idInterno == idBuscado)
             {
@@ -320,7 +332,7 @@ void darDeBajaInterno()
 
     if (archivoInternos.is_open())
     {
-        while (archivoInternos.read((char*) &reg, sizeof(Interno)))
+        while (!encontrado && archivoInternos.read((char*) &reg, sizeof(Interno)))
         {
             if (reg.idInterno == idBuscado)
             {
@@ -356,18 +368,23 @@ void darDeBajaInterno()
 
                     if (archivoCeldas.is_open())
                     {
-                        while (archivoCeldas.read((char*) &cel, sizeof(Celda)))
+                        bool celdaLiberada = false;
+
+                        while (!celdaLiberada && archivoCeldas.read((char*) &cel, sizeof(Celda)))
                         {
                             bool mismaCelda = true;
                             int j = 0;
-                            while (cel.codigoCelda[j] != '\0' || celdaLiberar[j] != '\0')
+
+                            while (mismaCelda && (cel.codigoCelda[j] != '\0' || celdaLiberar[j] != '\0'))
                             {
                                 if (cel.codigoCelda[j] != celdaLiberar[j])
                                 {
                                     mismaCelda = false;
-                                    break;
                                 }
-                                j++;
+                                else
+                                {
+                                    j++;
+                                }
                             }
 
                             if (mismaCelda)
@@ -378,7 +395,7 @@ void darDeBajaInterno()
                                 }
                                 archivoCeldas.seekp(-1 * (int)sizeof(Celda), ios::cur);
                                 archivoCeldas.write((char*) &cel, sizeof(Celda));
-                                break;
+                                celdaLiberada = true;
                             }
                         }
                         archivoCeldas.close();
@@ -511,12 +528,11 @@ void asignarCeldaAInterno()
         return;
     }
 
-    while (archivoInternos.read((char*) &reg, sizeof(Interno)))
+    while (!internoEncontrado && archivoInternos.read((char*) &reg, sizeof(Interno)))
     {
         if (reg.idInterno == idBuscado)
         {
             internoEncontrado = true;
-            break;
         }
     }
 
@@ -534,7 +550,6 @@ void asignarCeldaAInterno()
         return;
     }
 
-    // Si el interno ya esta en esa misma celda, no hay nada que cambiar
     if (strcmp(reg.codigoCelda, codigoBuscado) == 0)
     {
         cout << "El interno ya esta asignado a la celda " << codigoBuscado << ".\n";
@@ -551,12 +566,11 @@ void asignarCeldaAInterno()
         return;
     }
 
-    while (archivoCeldas.read((char*) &cel, sizeof(Celda)))
+    while (!celdaEncontrada && archivoCeldas.read((char*) &cel, sizeof(Celda)))
     {
         if (strcmp(cel.codigoCelda, codigoBuscado) == 0)
         {
             celdaEncontrada = true;
-            break;
         }
     }
 
@@ -600,7 +614,9 @@ void asignarCeldaAInterno()
     {
         archivoCeldas.clear();
         archivoCeldas.seekg(0, ios::beg);
-        while (archivoCeldas.read((char*) &celAnterior, sizeof(Celda)))
+        bool anteriorActualizada = false;
+
+        while (!anteriorActualizada && archivoCeldas.read((char*) &celAnterior, sizeof(Celda)))
         {
             if (strcmp(celAnterior.codigoCelda, codigoAnterior) == 0)
             {
@@ -610,7 +626,7 @@ void asignarCeldaAInterno()
                 }
                 archivoCeldas.seekp(-1 * (int)sizeof(Celda), ios::cur);
                 archivoCeldas.write((char*) &celAnterior, sizeof(Celda));
-                break;
+                anteriorActualizada = true;
             }
         }
     }
@@ -664,21 +680,21 @@ bool existeCelda(const char *codigo)
     Celda cel;
     ifstream archivo;
     archivo.open("celdas.dat", ios::in | ios::binary);
+    bool encontrada = false;
 
     if (archivo.is_open())
     {
-        while (archivo.read((char*) &cel, sizeof(Celda)))
+        while (!encontrada && archivo.read((char*) &cel, sizeof(Celda)))
         {
             if (strcmp(cel.codigoCelda, codigo) == 0)
             {
-                archivo.close();
-                return true;
+                encontrada = true;
             }
         }
         archivo.close();
     }
 
-    return false;
+    return encontrada;
 }
 
 void registrarCelda()

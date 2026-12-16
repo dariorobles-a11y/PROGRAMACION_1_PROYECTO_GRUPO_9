@@ -7,7 +7,7 @@
 #include <string>
 #include <cstring>
 #include "estructuras.h"
-#include "Mike.h"   // limpiarEntrada()
+#include "Mike.h"
 
 using namespace std;
 
@@ -203,12 +203,11 @@ void exportarFichaInterno()
         cout << "No se pudo abrir internos.dat\n";
         return;
     }
-    while (archivoInternos.read((char*)&in, sizeof(Interno)))
+    while (!encontrado && archivoInternos.read((char*)&in, sizeof(Interno)))
     {
         if (in.idInterno == id)
         {
             encontrado = true;
-            break;
         }
     }
     archivoInternos.close();
